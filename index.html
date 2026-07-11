@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nafiul — HSC Study Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0E1220; --surface:#161C2C; --surface-2:#1D2438; --border:#2A3350;
+    --text:#EAECF3; --muted:#8B93A9; --muted-2:#5D6683;
+    --amber:#F5A524; --amber-dim:#4A3A1C; --teal:#2DD4BF; --teal-dim:#153A36;
+    --red:#F26D6D; --red-dim:#3A1E1E;
+    --radius:14px; --radius-sm:9px;
+    --font-display:'Fraunces',serif; --font-body:'Sora',sans-serif; --font-mono:'JetBrains Mono',monospace;
+    --shadow: 0 8px 30px rgba(0,0,0,0.35);
+  }
+  [data-theme="light"]{
+    --bg:#F6F4EE; --surface:#FFFFFF; --surface-2:#F0EEE6; --border:#E3E0D5;
+    --text:#1B1F2A; --muted:#6B7185; --muted-2:#9298A8;
+    --amber:#C97A0E; --amber-dim:#FCEBCB; --teal:#0E9488; --teal-dim:#D7F3EF;
+    --red:#D9534F; --red-dim:#FAE0DF;
+    --shadow: 0 8px 24px rgba(30,25,10,0.08);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:var(--font-body); transition:background .3s,color .3s; overflow-x:hidden;}
+  ::selection{background:var(--amber); color:#0E1220;}
+  a{color:inherit;}
+  button{font-family:inherit; cursor:pointer;}
+  ::-webkit-scrollbar{width:8px; height:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--border); border-radius:8px;}
+  .app{display:flex; min-height:100vh;}
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar{
+    width:236px; flex-shrink:0; background:var(--surface); border-right:1px solid var(--border);
+    display:flex; flex-direction:column; padding:22px 14px; position:sticky; top:0; height:100vh;
+    transition:transform .25s ease;
+  }
+  .brand{display:flex; align-items:center; gap:10px; padding:6px 8px 22px 8px;}
+  .brand-mark{width:34px; height:34px; border-radius:10px; background:linear-gradient(155deg,var(--amber),#c97a0e); display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-weight:700; color:#1a1206; font-size:17px; flex-shrink:0;}
+  .brand-name{font-family:var(--font-display); font-weight:600; font-size:18px; letter-spacing:.2px;}
+  .brand-sub{font-size:10.5px; color:var(--muted); letter-spacing:.5px; text-transform:uppercase;}
+  .nav-group{margin-top:6px;}
+  .nav-label{font-size:10.5px; text-transform:uppercase; letter-spacing:.8px; color:var(--muted-2); padding:14px 12px 6px;}
+  .nav-item{display:flex; align-items:center; gap:11px; padding:9px 12px; border-radius:10px; color:var(--muted); font-size:14px; font-weight:500; cursor:pointer; transition:.15s; border:none; background:none; width:100%; text-align:left;}
+  .nav-item svg{width:17px; height:17px; flex-shrink:0; opacity:.85;}
+  .nav-item:hover{background:var(--surface-2); color:var(--text);}
+  .nav-item.active{background:var(--amber-dim); color:var(--amber); font-weight:600;}
+  .sidebar-foot{margin-top:auto; padding-top:14px; border-top:1px solid var(--border);}
+  .streak-pill{display:flex; align-items:center; gap:8px; background:var(--surface-2); border-radius:12px; padding:10px 12px; font-size:12.5px; color:var(--muted);}
+  .streak-pill b{font-family:var(--font-mono); color:var(--amber); font-size:15px;}
+  .sidebar-toggle{display:none;}
+
+  /* ---------- MAIN ---------- */
+  .main{flex:1; min-width:0; display:flex; flex-direction:column;}
+  .topbar{display:flex; align-items:center; gap:14px; padding:16px 28px; border-bottom:1px solid var(--border); background:var(--bg); position:sticky; top:0; z-index:20;}
+  .menu-btn{display:none; background:var(--surface); border:1px solid var(--border); border-radius:9px; width:38px; height:38px; align-items:center; justify-content:center; color:var(--text);}
+  .search-wrap{flex:1; max-width:420px; position:relative;}
+  .search-wrap input{width:100%; background:var(--surface); border:1px solid var(--border); border-radius:11px; padding:9px 14px 9px 36px; color:var(--text); font-size:13.5px; font-family:var(--font-body);}
+  .search-wrap input:focus{outline:none; border-color:var(--amber);}
+  .search-wrap svg{position:absolute; left:12px; top:50%; transform:translateY(-50%); width:15px; height:15px; color:var(--muted);}
+  .topbar-right{display:flex; align-items:center; gap:10px; margin-left:auto;}
+  .icon-btn{background:var(--surface); border:1px solid var(--border); width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; color:var(--text); transition:.15s;}
+  .icon-btn:hover{border-color:var(--amber); color:var(--amber);}
+  .icon-btn svg{width:17px; height:17px;}
+  .page{padding:26px 28px 60px; max-width:1320px; width:100%; margin:0 auto;}
+  .page-head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:22px; flex-wrap:wrap; gap:10px;}
+  .page-title{font-family:var(--font-display); font-size:27px; font-weight:600;}
+  .page-sub{color:var(--muted); font-size:13.5px; margin-top:4px;}
+
+  /* ---------- CARDS / GRID ---------- */
+  .grid{display:grid; gap:16px;}
+  .stat-grid{grid-template-columns:repeat(4,1fr);}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow);}
+  .stat-card{display:flex; flex-direction:column; gap:6px;}
+  .stat-top{display:flex; justify-content:space-between; align-items:center;}
+  .stat-icon{width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center;}
+  .stat-icon svg{width:16px; height:16px;}
+  .stat-val{font-family:var(--font-mono); font-size:26px; font-weight:700; letter-spacing:-.5px;}
+  .stat-label{font-size:12.5px; color:var(--muted);}
+  .stat-trend{font-size:11.5px; font-weight:600;}
+  .up{color:var(--teal);} .down{color:var(--red);}
+
+  .section-title{font-family:var(--font-display); font-size:17px; font-weight:600; margin-bottom:14px;}
+  .flex-between{display:flex; justify-content:space-between; align-items:center;}
+
+  /* Lamp gauge (signature element) */
+  .lamp-card{grid-column:span 4; display:flex; align-items:center; gap:26px; padding:24px;}
+  .lamp-gauge{position:relative; width:150px; height:150px; flex-shrink:0;}
+  .lamp-center{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+  .lamp-pct{font-family:var(--font-mono); font-size:30px; font-weight:700; color:var(--amber);}
+  .lamp-caption{font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px;}
+  .lamp-info{flex:1; min-width:200px;}
+  .lamp-title{font-family:var(--font-display); font-size:20px; font-weight:600; margin-bottom:6px;}
+  .lamp-desc{color:var(--muted); font-size:13px; line-height:1.5; max-width:440px;}
+  .lamp-quote{margin-top:12px; font-family:var(--font-display); font-style:italic; color:var(--text); font-size:13.5px; border-left:2px solid var(--amber); padding-left:10px;}
+
+  .two-col{grid-template-columns:1.4fr 1fr;}
+  .chart-box{height:230px; position:relative;}
+
+  .heat-grid{display:grid; grid-template-columns:repeat(26,1fr); gap:3px;}
+  .heat-cell{aspect-ratio:1; border-radius:3px; background:var(--surface-2);}
+
+  .activity-item{display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-bottom:1px solid var(--border); font-size:12.5px;}
+  .activity-item:last-child{border-bottom:none;}
+  .activity-dot{width:7px; height:7px; border-radius:50%; background:var(--teal); margin-top:5px; flex-shrink:0;}
+  .activity-time{color:var(--muted-2); font-size:11px; font-family:var(--font-mono);}
+
+  /* ---------- SUBJECT GRID ---------- */
+  .subject-grid{grid-template-columns:repeat(4,1fr);}
+  .subject-card{cursor:pointer; transition:.18s; display:flex; flex-direction:column; gap:12px;}
+  .subject-card:hover{border-color:var(--amber); transform:translateY(-2px);}
+  .subject-emoji{width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; background:var(--surface-2);}
+  .subject-name{font-family:var(--font-display); font-weight:600; font-size:15.5px;}
+  .subject-meta{font-size:11.5px; color:var(--muted);}
+  .progress-track{height:6px; background:var(--surface-2); border-radius:6px; overflow:hidden;}
+  .progress-fill{height:100%; background:linear-gradient(90deg,var(--amber),#e0982e); border-radius:6px; transition:width .4s;}
+
+  /* ---------- BREADCRUMB / PAPER TABS ---------- */
+  .crumbs{display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); margin-bottom:12px;}
+  .crumbs .cur{color:var(--text); font-weight:600;}
+  .crumbs span.sep{opacity:.5;}
+  .crumb-link{cursor:pointer;}
+  .crumb-link:hover{color:var(--amber);}
+  .tabs{display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap;}
+  .tab{padding:8px 14px; border-radius:9px; background:var(--surface); border:1px solid var(--border); font-size:12.5px; font-weight:600; color:var(--muted); cursor:pointer;}
+  .tab.active{background:var(--amber-dim); color:var(--amber); border-color:transparent;}
+
+  /* ---------- CHAPTER LIST ---------- */
+  .filter-bar{display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; align-items:center;}
+  .chip{padding:6px 12px; border-radius:20px; font-size:11.5px; font-weight:600; background:var(--surface); border:1px solid var(--border); color:var(--muted); cursor:pointer;}
+  .chip.active{background:var(--text); color:var(--bg); border-color:var(--text);}
+  .chapter-row{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:10px; overflow:hidden;}
+  .chapter-head{display:flex; align-items:center; gap:14px; padding:15px 18px; cursor:pointer;}
+  .chapter-num{font-family:var(--font-mono); font-size:12px; color:var(--amber); background:var(--amber-dim); width:30px; height:30px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-weight:700;}
+  .chapter-name{font-weight:600; font-size:14.5px; flex:1; min-width:120px;}
+  .chapter-tags{display:flex; gap:6px; flex-shrink:0;}
+  .tag{font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; padding:3px 8px; border-radius:20px;}
+  .tag-easy{background:var(--teal-dim); color:var(--teal);}
+  .tag-medium{background:var(--amber-dim); color:var(--amber);}
+  .tag-hard{background:var(--red-dim); color:var(--red);}
+  .tag-high{background:var(--red-dim); color:var(--red);}
+  .tag-medium-p{background:var(--amber-dim); color:var(--amber);}
+  .tag-low{background:var(--surface-2); color:var(--muted);}
+  .chapter-pct{font-family:var(--font-mono); font-size:13px; font-weight:700; width:42px; text-align:right; flex-shrink:0;}
+  .chapter-ring{width:34px; height:34px; flex-shrink:0;}
+  .chevron{width:16px; height:16px; color:var(--muted); transition:.2s; flex-shrink:0;}
+  .chapter-row.open .chevron{transform:rotate(180deg);}
+  .chapter-body{max-height:0; overflow:hidden; transition:max-height .3s ease;}
+  .chapter-row.open .chapter-body{max-height:1400px;}
+  .chapter-body-inner{padding:4px 18px 20px; border-top:1px solid var(--border);}
+  .check-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0;}
+  .check-item{display:flex; align-items:center; gap:8px; font-size:12.5px; padding:8px 10px; border-radius:9px; background:var(--surface-2); cursor:pointer; user-select:none;}
+  .check-item.done{background:var(--teal-dim); color:var(--teal);}
+  .check-box{width:16px; height:16px; border-radius:5px; border:1.5px solid var(--muted-2); flex-shrink:0; display:flex; align-items:center; justify-content:center;}
+  .check-item.done .check-box{background:var(--teal); border-color:var(--teal);}
+  .check-box svg{width:10px; height:10px; color:#fff; display:none;}
+  .check-item.done .check-box svg{display:block;}
+  .meta-row{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:12px;}
+  .meta-field label{font-size:10.5px; text-transform:uppercase; color:var(--muted); letter-spacing:.4px; display:block; margin-bottom:5px;}
+  select,input[type=number],input[type=text],textarea{width:100%; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:7px 9px; color:var(--text); font-size:12.5px; font-family:var(--font-body);}
+  select:focus,input:focus,textarea:focus{outline:none; border-color:var(--amber);}
+  textarea{resize:vertical; min-height:60px;}
+  .notes-label{font-size:10.5px; text-transform:uppercase; color:var(--muted); letter-spacing:.4px; display:block; margin:10px 0 6px;}
+
+  /* ---------- CALENDAR ---------- */
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px;}
+  .cal-dow{font-size:10.5px; color:var(--muted); text-align:center; padding-bottom:6px; text-transform:uppercase;}
+  .cal-cell{aspect-ratio:1; border-radius:9px; background:var(--surface-2); display:flex; align-items:center; justify-content:center; font-size:12px; font-family:var(--font-mono); position:relative; border:1px solid transparent;}
+  .cal-cell.has{background:var(--amber-dim); color:var(--amber); font-weight:700;}
+  .cal-cell.today{border-color:var(--amber);}
+  .cal-cell.empty{background:transparent;}
+
+  /* ---------- SETTINGS ---------- */
+  .settings-row{display:flex; justify-content:space-between; align-items:center; padding:16px 0; border-bottom:1px solid var(--border);}
+  .settings-row:last-child{border-bottom:none;}
+  .settings-label{font-weight:600; font-size:13.5px;}
+  .settings-desc{font-size:12px; color:var(--muted); margin-top:2px;}
+  .switch{width:42px; height:24px; border-radius:20px; background:var(--surface-2); border:1px solid var(--border); position:relative; cursor:pointer; flex-shrink:0;}
+  .switch.on{background:var(--amber);}
+  .switch::after{content:''; position:absolute; width:18px; height:18px; border-radius:50%; background:#fff; top:2px; left:2px; transition:.2s;}
+  .switch.on::after{left:20px;}
+  .color-dot{width:26px; height:26px; border-radius:50%; cursor:pointer; border:2px solid transparent;}
+  .color-dot.sel{border-color:var(--text);}
+  .btn{background:var(--amber); color:#241a08; border:none; padding:9px 16px; border-radius:9px; font-weight:700; font-size:12.5px;}
+  .btn-outline{background:transparent; border:1px solid var(--border); color:var(--text); padding:9px 16px; border-radius:9px; font-weight:600; font-size:12.5px;}
+
+  .empty-state{text-align:center; padding:60px 20px; color:var(--muted);}
+  .empty-state svg{width:44px; height:44px; margin-bottom:12px; opacity:.5;}
+
+  @media (max-width: 980px){
+    .stat-grid,.subject-grid{grid-template-columns:repeat(2,1fr);}
+    .two-col{grid-template-columns:1fr;}
+    .lamp-card{grid-column:span 2;}
+    .meta-row{grid-template-columns:repeat(2,1fr);}
+    .check-grid{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (max-width: 700px){
+    .sidebar{position:fixed; z-index:40; transform:translateX(-100%); box-shadow:var(--shadow);}
+    .sidebar.open{transform:translateX(0);}
+    .menu-btn{display:flex;}
+    .stat-grid,.subject-grid{grid-template-columns:1fr 1fr;}
+    .lamp-card{flex-direction:column; text-align:center;}
+    .page{padding:18px 14px 50px;}
+    .meta-row{grid-template-columns:1fr 1fr;}
+    .check-grid{grid-template-columns:1fr;}
+    .search-wrap{max-width:none;}
+  }
+</style>
+</head>
+<body data-theme="dark">
+<div class="app">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">ন</div>
+      <div>
+        <div class="brand-name">Nafiul</div>
+        <div class="brand-sub">HSC Tracker</div>
+      </div>
+    </div>
+    <nav class="nav-group" id="navMain"></nav>
+    <div class="nav-group">
+      <div class="nav-label">Subjects</div>
+      <div id="navSubjects"></div>
+    </div>
+    <div class="sidebar-foot">
+      <div class="streak-pill">
+        <span>🔥</span> <span><b id="streakVal">0</b> day streak</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="menu-btn" id="menuBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input id="globalSearch" placeholder="Search subject, paper, or chapter…" />
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" id="themeBtn" title="Toggle theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="page" id="pageRoot"></div>
+  </div>
+</div>
+
+<script>
+/* ===================== DATA MODEL ===================== */
+const TRACK_ITEMS = [
+  ['reading','Reading'],['classNotes','Class Notes'],['cq','CQ Practice'],['mcq','MCQ Practice'],
+  ['boardQ','Board Questions'],['admissionQ','Admission Qs'],['important','Important Topics'],
+  ['formula','Formula Revision'],['diagram','Diagram Practice'],['shortNotes','Short Notes'],
+  ['mindMap','Mind Map'],['pyq','PYQ Practice'],['weak','Weak Topics'],['doubt','Doubt List'],
+  ['final','Final Revision']
+];
+
+const SUBJECTS = [
+  {id:'bangla', name:'Bangla', emoji:'📖', color:'#F5A524', papers:[
+    {id:'b1', name:'1st Paper', chapters:['Aparichita (গদ্য)','Bilashi (গদ্য)','Mashi-Pishi (গদ্য)','Ekusher Golpo (গদ্য)','Raincoat (গদ্য)','Sonar Tori (কবিতা)','Bidrohi (কবিতা)','Taharei Pore Mone (কবিতা)','Samyabadi (কবিতা)','Amar Porichoy (কবিতা)','Banalata Sen (কবিতা)','Ashwatthama (নাটক/উপন্যাস অংশ)']},
+    {id:'b2', name:'2nd Paper', chapters:['Dhoni O Borno','Shobdo Gothon','Shomas','Karok O Bibhokti','Bakko Prokoron','Bhasha Rithi','Vab Sompression','Sharangsho O Sharmormo','Protibedon Rochona','Chithi O Dorkhasto Lekhon','Probondho Rochona']},
+  ]},
+  {id:'english', name:'English', emoji:'🅰️', color:'#2DD4BF', papers:[
+    {id:'e1', name:'1st Paper', chapters:['Unit 1: People','Unit 2: Success & Fulfilment','Unit 3: Environment & Nature','Unit 4: Youth','Unit 5: Dreams','Unit 6: Relations','Unit 7: Fiction','Unit 8: Culture','Unit 9: Historical Events & Persons','Unit 10: Higher Education','Unit 11: Human Rights','Unit 12: Value Education']},
+    {id:'e2', name:'2nd Paper', chapters:['Right Form of Verb','Tense & Aspects','Voice Change','Narration','Preposition Usage','Completing Sentence','Connectors / Linkers','Punctuation & Capitalization','Paragraph Writing','Composition / Essay','Formal Letter & Application','Report Writing','Graph/Chart Description','CV & Cover Letter','Summary Writing']},
+  ]},
+  {id:'hmath', name:'Higher Mathematics', emoji:'📐', color:'#F5A524', papers:[
+    {id:'h1', name:'1st Paper', chapters:['Matrix and Determinant','Vector','Straight Line','Circle','Conic Section (Parabola)','Conic Section (Ellipse & Hyperbola)','Trigonometric Functions','Statics: Forces','Statics: Friction','Dynamics']},
+    {id:'h2', name:'2nd Paper', chapters:['Real Number & Function','Set, Relation and Function','Differentiation','Application of Differentiation','Integration','Application of Integration','Differential Equation','Coordinate Geometry (3D)','Vector (3D)','Complex Numbers','Probability Distribution','Linear Programming']},
+  ]},
+  {id:'physics', name:'Physics', emoji:'⚛️', color:'#2DD4BF', papers:[
+    {id:'p1', name:'1st Paper', chapters:['Physical World and Measurement','Vector','Dynamics','Newtonian Mechanics','Work, Energy and Power','Statics and Elasticity','Gravitation and Gravity','Periodic Motion (Oscillation & Wave)','Ideal Gas & Kinetic Theory','Thermal Physics']},
+    {id:'p2', name:'2nd Paper', chapters:['Thermodynamics','Electrostatics','Current Electricity','Magnetic Effect of Current & Magnetism','Electromagnetic Induction & AC','Geometrical & Physical Optics','Modern Physics','Nuclear Physics & Astrophysics','Semiconductor Electronics']},
+  ]},
+  {id:'chem', name:'Chemistry', emoji:'🧪', color:'#F26D6D', papers:[
+    {id:'c1', name:'1st Paper', chapters:['Laboratory Safety & Basic Concepts','Qualitative Chemistry','Periodic Properties & Chemical Bonding','Chemical Changes','Applied / Career Chemistry']},
+    {id:'c2', name:'2nd Paper', chapters:['Environmental Chemistry','Organic Chemistry','Quantitative Chemistry','Electrochemistry','Economic / Polymer Chemistry']},
+  ]},
+  {id:'bio', name:'Biology', emoji:'🧬', color:'#2DD4BF', papers:[
+    {id:'bi1', name:'1st Paper', chapters:['Cell and Its Structure','Cell Division','Cell Chemistry','Microorganisms (Virus & Bacteria)','Algae and Fungi','Bryophyta & Pteridophyta','Gymnosperm and Angiosperm','Plant Tissue & Tissue System','Plant Physiology','Plant Reproduction','Biotechnology','Bio-environment, Distribution & Conservation']},
+    {id:'bi2', name:'2nd Paper', chapters:['Animal Diversity & Classification','Invertebrate Phyla (Cnidaria–Hemichordata)','Vertebrate Classification','Digestion & Absorption','Blood & Circulation','Respiration','Excretion','Movement & Locomotion','Coordination & Control','Animal Behaviour','Resource Development & Conservation']},
+  ]},
+  {id:'ict', name:'ICT', emoji:'💻', color:'#F5A524', papers:[
+    {id:'i1', name:'ICT', chapters:['ICT: World & Bangladesh Perspective','Communication Systems & Networking','Number Systems & Digital Devices','Web Design & HTML','Programming Language (C/Python)','Database Management System']},
+  ]},
+];
+
+/* generate stable ids */
+SUBJECTS.forEach(s=>{
+  s.papers.forEach(p=>{
+    p.chapters = p.chapters.map((name,i)=>({
+      id: `${s.id}-${p.id}-${i}`, num:i+1, name,
+      difficulty:'Medium', priority:'Medium', notes:'', timeSpent:0, revisionCount:0, lastStudied:null,
+      status:{}
+    }));
+  });
+});
+
+/* ===================== STATE ===================== */
+let STATE = { theme:'dark', accent:'#F5A524', chapters:{}, activity:[], dailyGoalMin:120 };
+let VIEW = {page:'dashboard', subjectId:null, paperId:null, search:'', filter:'all'};
+let charts = {};
+let openChapters = new Set(); // tracks which chapter panels are expanded, survives re-renders
+
+function allChapters(){
+  let list = [];
+  SUBJECTS.forEach(s=>s.papers.forEach(p=>p.chapters.forEach(c=>list.push({...c, subjectId:s.id, subjectName:s.name, paperId:p.id, paperName:p.name, subjectColor:s.color}))));
+  return list;
+}
+function getChapterData(id){
+  if(!STATE.chapters[id]) STATE.chapters[id] = {difficulty:'Medium',priority:'Medium',notes:'',timeSpent:0,revisionCount:0,lastStudied:null,status:{}};
+  return STATE.chapters[id];
+}
+function chapterPct(id){
+  const d = getChapterData(id);
+  const done = TRACK_ITEMS.filter(([k])=>d.status[k]).length;
+  return Math.round(done/TRACK_ITEMS.length*100);
+}
+function paperPct(subjectId,paperId){
+  const s = SUBJECTS.find(s=>s.id===subjectId); const p = s.papers.find(p=>p.id===paperId);
+  const pcts = p.chapters.map(c=>chapterPct(c.id));
+  return pcts.length? Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length):0;
+}
+function subjectPct(subjectId){
+  const s = SUBJECTS.find(s=>s.id===subjectId);
+  const pcts = s.papers.map(p=>paperPct(subjectId,p.id));
+  return pcts.length? Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length):0;
+}
+function overallPct(){
+  const pcts = SUBJECTS.map(s=>subjectPct(s.id));
+  return pcts.length? Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length):0;
+}
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function logActivity(text){
+  STATE.activity.unshift({text, time: new Date().toISOString()});
+  STATE.activity = STATE.activity.slice(0,40);
+  const today = todayStr();
+  if(!STATE.streakDates) STATE.streakDates=[];
+  if(!STATE.streakDates.includes(today)) STATE.streakDates.push(today);
+}
+function computeStreak(){
+  if(!STATE.streakDates || !STATE.streakDates.length) return 0;
+  const set = new Set(STATE.streakDates);
+  let streak=0; let d = new Date();
+  while(true){
+    const key = d.toISOString().slice(0,10);
+    if(set.has(key)){ streak++; d.setDate(d.getDate()-1); } else break;
+  }
+  return streak;
+}
+
+/* ===================== PERSISTENCE ===================== */
+function saveState(){
+  try{
+    localStorage.setItem('hsc-tracker-state', JSON.stringify(STATE));
+  }catch(e){ console.error('save failed',e); }
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem('hsc-tracker-state');
+    if(raw){ STATE = {...STATE, ...JSON.parse(raw)}; }
+  }catch(e){}
+}
+let saveTimer=null;
+function queueSave(){ clearTimeout(saveTimer); saveTimer=setTimeout(saveState, 500); }
+
+/* ===================== ICONS ===================== */
+const ICONS = {
+  dashboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+  subjects:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>',
+  calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+  analytics:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
+  settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.9 2.9l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.9-2.9l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.9-2.9l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.6V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.9 2.9l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.6 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.6 1z"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>',
+  chevron:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>',
+  flame:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c1 4-4 5-4 9a4 4 0 008 0c0-1.5-1-2.5-1-4 2 1 3 3 3 5.5A6 6 0 016 12.5C6 8 9 6 12 2z"/></svg>',
+  target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>',
+};
+
+/* ===================== NAV RENDER ===================== */
+function renderNav(){
+  const mainItems = [['dashboard','Dashboard'],['subjects','Subjects'],['calendar','Calendar'],['analytics','Analytics'],['settings','Settings']];
+  document.getElementById('navMain').innerHTML = mainItems.map(([id,label])=>`
+    <button class="nav-item ${VIEW.page===id?'active':''}" data-nav="${id}">${ICONS[id]}<span>${label}</span></button>
+  `).join('');
+  document.getElementById('navSubjects').innerHTML = SUBJECTS.map(s=>`
+    <button class="nav-item ${VIEW.page==='subject'&&VIEW.subjectId===s.id?'active':''}" data-nav-subject="${s.id}">
+      <span style="width:17px;text-align:center;">${s.emoji}</span><span>${s.name}</span>
+    </button>
+  `).join('');
+  document.getElementById('streakVal').textContent = computeStreak();
+
+  document.querySelectorAll('[data-nav]').forEach(el=>el.onclick=()=>{ VIEW={page:el.dataset.nav, subjectId:null, paperId:null, search:'', filter:'all'}; render(); closeSidebar(); });
+  document.querySelectorAll('[data-nav-subject]').forEach(el=>el.onclick=()=>{ VIEW={page:'subject', subjectId:el.dataset.navSubject, paperId:null, search:'', filter:'all'}; render(); closeSidebar(); });
+}
+function closeSidebar(){ document.getElementById('sidebar').classList.remove('open'); }
+
+/* ===================== DASHBOARD ===================== */
+function renderDashboard(){
+  const op = overallPct();
+  const chs = allChapters();
+  const totalTime = chs.reduce((a,c)=>a+getChapterData(c.id).timeSpent,0);
+  const completedToday = STATE.activity.filter(a=>a.time.slice(0,10)===todayStr()).length;
+  const strongest = SUBJECTS.slice().sort((a,b)=>subjectPct(b.id)-subjectPct(a.id))[0];
+  const weakest = SUBJECTS.slice().sort((a,b)=>subjectPct(a.id)-subjectPct(b.id))[0];
+  const quotes = ["Small steps daily beat big leaps rarely.","Discipline is choosing what you want most over what you want now.","Revise today what you'll thank yourself for tomorrow.","Consistency turns syllabus into skill."];
+  const quote = quotes[new Date().getDate()%quotes.length];
+
+  document.getElementById('pageRoot').innerHTML = `
+    <div class="page-head">
+      <div><div class="page-title">Welcome back</div><div class="page-sub">Here's where your HSC prep stands today, ${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}.</div></div>
+    </div>
+    <div class="grid stat-grid" style="margin-bottom:16px;">
+      <div class="card lamp-card">
+        <div class="lamp-gauge"><canvas id="lampChart"></canvas>
+          <div class="lamp-center"><div class="lamp-pct">${op}%</div><div class="lamp-caption">Overall</div></div>
+        </div>
+        <div class="lamp-info">
+          <div class="lamp-title">Keep the lamp burning 🔥</div>
+          <div class="lamp-desc">You've covered ${op}% of the full HSC syllabus across ${SUBJECTS.length} subjects. Strongest: <b style="color:var(--teal)">${strongest.name}</b> (${subjectPct(strongest.id)}%) · Needs focus: <b style="color:var(--red)">${weakest.name}</b> (${subjectPct(weakest.id)}%)</div>
+          <div class="lamp-quote">"${quote}"</div>
+        </div>
+      </div>
+    </div>
+    <div class="grid stat-grid" style="margin-bottom:16px;">
+      ${statCard("Today's Completed",'check',completedToday+' items', 'teal')}
+      ${statCard('Current Streak','flame',computeStreak()+' days','amber')}
+      ${statCard('Total Study Time','clock',fmtMin(totalTime),'teal')}
+      ${statCard('Daily Goal','target',STATE.dailyGoalMin+' min','amber')}
+    </div>
+    <div class="grid two-col" style="margin-bottom:16px;">
+      <div class="card">
+        <div class="flex-between" style="margin-bottom:14px;"><div class="section-title" style="margin:0;">Subject-wise Completion</div></div>
+        <div class="chart-box"><canvas id="barChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Progress Split</div>
+        <div class="chart-box"><canvas id="pieChart"></canvas></div>
+      </div>
+    </div>
+    <div class="grid two-col">
+      <div class="card">
+        <div class="section-title">Completion Heatmap <span style="font-weight:400;color:var(--muted);font-size:11.5px;">(last 26 weeks)</span></div>
+        <div class="heat-grid" id="heatGrid"></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Recent Activity</div>
+        <div id="activityList">${STATE.activity.length? STATE.activity.slice(0,8).map(a=>`
+          <div class="activity-item"><div class="activity-dot"></div><div><div>${a.text}</div><div class="activity-time">${timeAgo(a.time)}</div></div></div>
+        `).join('') : `<div class="empty-state" style="padding:24px 0;">No activity yet — check off a chapter task to get started.</div>`}</div>
+      </div>
+    </div>
+  `;
+  drawLampChart(op);
+  drawBarChart();
+  drawPieChart();
+  drawHeatmap();
+}
+function statCard(label,icon,val,color){
+  return `<div class="card stat-card"><div class="stat-top"><div class="stat-icon" style="background:var(--${color}-dim);color:var(--${color});">${ICONS[icon]}</div></div><div class="stat-val">${val}</div><div class="stat-label">${label}</div></div>`;
+}
+function fmtMin(min){ const h=Math.floor(min/60), m=min%60; return h? `${h}h ${m}m` : `${m}m`; }
+function timeAgo(iso){
+  const diff = (Date.now()-new Date(iso).getTime())/1000;
+  if(diff<60) return 'just now';
+  if(diff<3600) return Math.floor(diff/60)+'m ago';
+  if(diff<86400) return Math.floor(diff/3600)+'h ago';
+  return Math.floor(diff/86400)+'d ago';
+}
+function cssVar(name){ return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+
+function drawLampChart(pct){
+  const ctx = document.getElementById('lampChart'); if(!ctx) return;
+  try{
+    if(charts.lamp) charts.lamp.destroy();
+    charts.lamp = new Chart(ctx,{type:'doughnut',data:{datasets:[{data:[pct,100-pct],backgroundColor:[cssVar('--amber'),cssVar('--surface-2')],borderWidth:0}]},
+      options:{cutout:'78%',plugins:{legend:{display:false},tooltip:{enabled:false}},animation:{duration:600}}});
+  }catch(e){ console.error('Lamp chart failed to render:', e); }
+}
+function drawBarChart(){
+  const ctx = document.getElementById('barChart'); if(!ctx) return;
+  try{
+    if(charts.bar) charts.bar.destroy();
+    charts.bar = new Chart(ctx,{type:'bar',data:{labels:SUBJECTS.map(s=>s.name.split(' ')[0]),datasets:[{data:SUBJECTS.map(s=>subjectPct(s.id)),backgroundColor:SUBJECTS.map(s=>s.color),borderRadius:6,maxBarThickness:28}]},
+      options:{plugins:{legend:{display:false}},scales:{y:{min:0,max:100,grid:{color:cssVar('--border')},ticks:{color:cssVar('--muted')}},x:{grid:{display:false},ticks:{color:cssVar('--muted'),font:{size:10.5}}}}}});
+  }catch(e){ console.error('Bar chart failed to render:', e); }
+}
+function drawPieChart(){
+  const ctx = document.getElementById('pieChart'); if(!ctx) return;
+  const chs = allChapters();
+  const done = chs.filter(c=>chapterPct(c.id)===100).length;
+  const inprog = chs.filter(c=>{const p=chapterPct(c.id); return p>0&&p<100;}).length;
+  const notstarted = chs.length-done-inprog;
+  try{
+    if(charts.pie) charts.pie.destroy();
+    charts.pie = new Chart(ctx,{type:'doughnut',data:{labels:['Completed','In Progress','Not Started'],datasets:[{data:[done,inprog,notstarted],backgroundColor:[cssVar('--teal'),cssVar('--amber'),cssVar('--surface-2')],borderWidth:0}]},
+      options:{plugins:{legend:{position:'bottom',labels:{color:cssVar('--muted'),boxWidth:10,font:{size:11}}}}}});
+  }catch(e){ console.error('Pie chart failed to render:', e); }
+}
+function drawHeatmap(){
+  const grid = document.getElementById('heatGrid'); if(!grid) return;
+  const days = 26*7;
+  const set = new Set(STATE.streakDates||[]);
+  let html='';
+  const start = new Date(); start.setDate(start.getDate()-days+1);
+  for(let i=0;i<days;i++){
+    const d = new Date(start); d.setDate(start.getDate()+i);
+    const key = d.toISOString().slice(0,10);
+    html += `<div class="heat-cell" style="${set.has(key)?`background:var(--amber);opacity:${0.4+Math.random()*0.6}`:''}" title="${key}"></div>`;
+  }
+  grid.innerHTML = html;
+}
+
+/* ===================== SUBJECTS LIST ===================== */
+function renderSubjects(){
+  document.getElementById('pageRoot').innerHTML = `
+    <div class="page-head"><div><div class="page-title">Subjects</div><div class="page-sub">All 13 HSC papers, mapped to the full NCTB curriculum.</div></div></div>
+    <div class="grid subject-grid">
+      ${SUBJECTS.map(s=>`
+        <div class="card subject-card" data-subj="${s.id}">
+          <div class="subject-emoji">${s.emoji}</div>
+          <div><div class="subject-name">${s.name}</div><div class="subject-meta">${s.papers.length} paper${s.papers.length>1?'s':''} · ${s.papers.reduce((a,p)=>a+p.chapters.length,0)} chapters</div></div>
+          <div class="progress-track"><div class="progress-fill" style="width:${subjectPct(s.id)}%;background:${s.color}"></div></div>
+          <div class="flex-between"><span class="stat-label">Progress</span><span style="font-family:var(--font-mono);font-weight:700;font-size:13px;">${subjectPct(s.id)}%</span></div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  document.querySelectorAll('[data-subj]').forEach(el=>el.onclick=()=>{ VIEW={page:'subject',subjectId:el.dataset.subj,paperId:null,search:'',filter:'all'}; render(); });
+}
+
+/* ===================== SUBJECT DETAIL ===================== */
+function renderSubject(){
+  const s = SUBJECTS.find(s=>s.id===VIEW.subjectId);
+  if(!VIEW.paperId) VIEW.paperId = s.papers[0].id;
+  const paper = s.papers.find(p=>p.id===VIEW.paperId);
+
+  let chapters = paper.chapters;
+  if(VIEW.search) chapters = chapters.filter(c=>c.name.toLowerCase().includes(VIEW.search.toLowerCase()));
+  if(VIEW.filter!=='all'){
+    chapters = chapters.filter(c=>{
+      const pct = chapterPct(c.id); const d=getChapterData(c.id);
+      if(VIEW.filter==='completed') return pct===100;
+      if(VIEW.filter==='inprogress') return pct>0&&pct<100;
+      if(VIEW.filter==='notstarted') return pct===0;
+      if(VIEW.filter==='high') return d.priority==='High';
+      return true;
+    });
+  }
+
+  document.getElementById('pageRoot').innerHTML = `
+    <div class="crumbs"><span class="crumb-link" data-crumb="subjects">Subjects</span><span class="sep">/</span><span class="cur">${s.name}</span></div>
+    <div class="page-head"><div><div class="page-title">${s.emoji} ${s.name}</div><div class="page-sub">Overall: ${subjectPct(s.id)}% complete</div></div></div>
+    <div class="tabs">${s.papers.map(p=>`<div class="tab ${p.id===VIEW.paperId?'active':''}" data-paper="${p.id}">${p.name} · ${paperPct(s.id,p.id)}%</div>`).join('')}</div>
+    <div class="filter-bar">
+      ${[['all','All'],['completed','Completed'],['inprogress','In Progress'],['notstarted','Not Started'],['high','High Priority']].map(([k,l])=>`<div class="chip ${VIEW.filter===k?'active':''}" data-filter="${k}">${l}</div>`).join('')}
+    </div>
+    <div id="chapterList">${chapters.length? chapters.map(c=>chapterRowHtml(c,s)).join('') : `<div class="empty-state">No chapters match this filter.</div>`}</div>
+  `;
+  document.querySelector('[data-crumb="subjects"]').onclick=()=>{VIEW={page:'subjects'};render();};
+  document.querySelectorAll('[data-paper]').forEach(el=>el.onclick=()=>{VIEW.paperId=el.dataset.paper;VIEW.filter='all';render();});
+  document.querySelectorAll('[data-filter]').forEach(el=>el.onclick=()=>{VIEW.filter=el.dataset.filter;render();});
+  bindChapterRows();
+}
+
+function chapterRowHtml(c,s){
+  const d = getChapterData(c.id); const pct = chapterPct(c.id);
+  return `
+  <div class="chapter-row ${openChapters.has(c.id)?'open':''}" id="row-${c.id}">
+    <div class="chapter-head" data-toggle="${c.id}">
+      <div class="chapter-num">${String(c.num).padStart(2,'0')}</div>
+      <div class="chapter-name">${c.name}</div>
+      <div class="chapter-tags">
+        <span class="tag tag-${d.difficulty.toLowerCase()}">${d.difficulty}</span>
+        <span class="tag tag-${d.priority==='High'?'high':d.priority==='Medium'?'medium-p':'low'}">${d.priority}</span>
+      </div>
+      <svg class="chapter-ring" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--surface-2)" stroke-width="3"/>
+        <circle cx="18" cy="18" r="15.5" fill="none" stroke="${pct===100?'var(--teal)':'var(--amber)'}" stroke-width="3" stroke-dasharray="${pct*0.974} 200" stroke-linecap="round" transform="rotate(-90 18 18)"/>
+      </svg>
+      <div class="chapter-pct">${pct}%</div>
+      <div class="chevron">${ICONS.chevron}</div>
+    </div>
+    <div class="chapter-body">
+      <div class="chapter-body-inner">
+        <div class="check-grid">
+          ${TRACK_ITEMS.map(([k,label])=>`
+            <div class="check-item ${d.status[k]?'done':''}" data-check="${c.id}|${k}">
+              <div class="check-box">${ICONS.check}</div><span>${label}</span>
+            </div>`).join('')}
+        </div>
+        <div class="meta-row">
+          <div class="meta-field"><label>Difficulty</label>
+            <select data-field="${c.id}|difficulty"><option ${d.difficulty==='Easy'?'selected':''}>Easy</option><option ${d.difficulty==='Medium'?'selected':''}>Medium</option><option ${d.difficulty==='Hard'?'selected':''}>Hard</option></select>
+          </div>
+          <div class="meta-field"><label>Priority</label>
+            <select data-field="${c.id}|priority"><option ${d.priority==='Low'?'selected':''}>Low</option><option ${d.priority==='Medium'?'selected':''}>Medium</option><option ${d.priority==='High'?'selected':''}>High</option></select>
+          </div>
+          <div class="meta-field"><label>Time Spent (min)</label>
+            <input type="number" min="0" value="${d.timeSpent}" data-field="${c.id}|timeSpent">
+          </div>
+          <div class="meta-field"><label>Revision Count</label>
+            <input type="number" min="0" value="${d.revisionCount}" data-field="${c.id}|revisionCount">
+          </div>
+        </div>
+        <label class="notes-label">Notes</label>
+        <textarea data-field="${c.id}|notes" placeholder="Formulae, weak points, important lines…">${d.notes}</textarea>
+      </div>
+    </div>
+  </div>`;
+}
+function bindChapterRows(){
+  document.querySelectorAll('[data-toggle]').forEach(el=>el.onclick=(e)=>{
+    if(e.target.closest('[data-check]')) return;
+    const id = el.dataset.toggle;
+    if(openChapters.has(id)) openChapters.delete(id); else openChapters.add(id);
+    document.getElementById('row-'+id).classList.toggle('open');
+  });
+  document.querySelectorAll('[data-check]').forEach(el=>el.onclick=()=>{
+    const [id,key] = el.dataset.check.split('|');
+    const d = getChapterData(id);
+    d.status[key] = !d.status[key];
+    if(d.status[key]) { d.lastStudied = todayStr(); logActivity(`Marked "${key}" done — ${chapterNameById(id)}`); }
+    queueSave(); renderSubject();
+  });
+  document.querySelectorAll('[data-field]').forEach(el=>el.onchange=()=>{
+    const [id,field] = el.dataset.field.split('|');
+    const d = getChapterData(id);
+    d[field] = (el.type==='number') ? Number(el.value) : el.value;
+    queueSave();
+    if(field!=='notes') renderSubject(); else updateNav();
+  });
+}
+function chapterNameById(id){
+  for(const s of SUBJECTS) for(const p of s.papers) { const c = p.chapters.find(c=>c.id===id); if(c) return c.name; }
+  return '';
+}
+function updateNav(){ document.getElementById('streakVal').textContent = computeStreak(); }
+
+/* ===================== CALENDAR ===================== */
+function renderCalendar(){
+  const now = new Date(); const year=now.getFullYear(), month=now.getMonth();
+  const first = new Date(year,month,1); const startDow = first.getDay();
+  const daysInMonth = new Date(year,month+1,0).getDate();
+  const set = new Set(STATE.streakDates||[]);
+  let cells='';
+  ['S','M','T','W','T','F','S'].forEach(d=>cells+=`<div class="cal-dow">${d}</div>`);
+  for(let i=0;i<startDow;i++) cells+=`<div class="cal-cell empty"></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const key = new Date(year,month,d).toISOString().slice(0,10);
+    const isToday = key===todayStr();
+    cells+=`<div class="cal-cell ${set.has(key)?'has':''} ${isToday?'today':''}">${d}</div>`;
+  }
+  document.getElementById('pageRoot').innerHTML = `
+    <div class="page-head"><div><div class="page-title">Calendar</div><div class="page-sub">${first.toLocaleDateString('en-GB',{month:'long',year:'numeric'})} · study-logged days highlighted</div></div></div>
+    <div class="grid two-col">
+      <div class="card"><div class="cal-grid">${cells}</div></div>
+      <div class="card">
+        <div class="section-title">This Month</div>
+        <div class="activity-item"><div class="activity-dot"></div><div>Days studied: <b style="font-family:var(--font-mono)">${[...set].filter(k=>k.slice(0,7)===`${year}-${String(month+1).padStart(2,'0')}`).length}</b> / ${daysInMonth}</div></div>
+        <div class="activity-item"><div class="activity-dot"></div><div>Current streak: <b style="font-family:var(--font-mono)">${computeStreak()} days</b></div></div>
+        <div class="activity-item"><div class="activity-dot"></div><div>Longest streak: <b style="font-family:var(--font-mono)">${longestStreak()} days</b></div></div>
+      </div>
+    </div>
+  `;
+}
+function longestStreak(){
+  const dates = [...new Set(STATE.streakDates||[])].sort();
+  if(!dates.length) return 0;
+  let longest=1,cur=1;
+  for(let i=1;i<dates.length;i++){
+    const prev = new Date(dates[i-1]); const now = new Date(dates[i]);
+    const diff = (now-prev)/86400000;
+    cur = diff===1 ? cur+1 : 1;
+    longest = Math.max(longest,cur);
+  }
+  return longest;
+}
+
+/* ===================== ANALYTICS ===================== */
+function renderAnalytics(){
+  const chs = allChapters();
+  const bySubjTime = SUBJECTS.map(s=>({name:s.name, time: s.papers.reduce((a,p)=>a+p.chapters.reduce((a2,c)=>a2+getChapterData(c.id).timeSpent,0),0)}));
+  const strong = SUBJECTS.slice().sort((a,b)=>subjectPct(b.id)-subjectPct(a.id)).slice(0,3);
+  const weak = SUBJECTS.slice().sort((a,b)=>subjectPct(a.id)-subjectPct(b.id)).slice(0,3);
+  document.getElementById('pageRoot').innerHTML = `
+    <div class="page-head"><div><div class="page-title">Analytics</div><div class="page-sub">Deeper view into how your prep is trending.</div></div></div>
+    <div class="grid two-col" style="margin-bottom:16px;">
+      <div class="card"><div class="section-title">Time Spent per Subject</div><div class="chart-box"><canvas id="timeChart"></canvas></div></div>
+      <div class="card"><div class="section-title">Chapter Status Breakdown</div><div class="chart-box"><canvas id="statusChart"></canvas></div></div>
+    </div>
+    <div class="grid two-col">
+      <div class="card">
+        <div class="section-title">Strongest Subjects</div>
+        ${strong.map(s=>rankRow(s,true)).join('')}
+      </div>
+      <div class="card">
+        <div class="section-title">Needs Attention</div>
+        ${weak.map(s=>rankRow(s,false)).join('')}
+      </div>
+    </div>
+  `;
+  try{
+    if(charts.time) charts.time.destroy();
+    charts.time = new Chart(document.getElementById('timeChart'),{type:'bar',data:{labels:bySubjTime.map(x=>x.name.split(' ')[0]),datasets:[{data:bySubjTime.map(x=>x.time),backgroundColor:cssVar('--amber'),borderRadius:6,maxBarThickness:26}]},
+      options:{plugins:{legend:{display:false}},scales:{y:{grid:{color:cssVar('--border')},ticks:{color:cssVar('--muted')}},x:{grid:{display:false},ticks:{color:cssVar('--muted'),font:{size:10}}}}}});
+  }catch(e){ console.error('Time chart failed to render:', e); }
+  const easy = chs.filter(c=>getChapterData(c.id).difficulty==='Easy').length;
+  const med = chs.filter(c=>getChapterData(c.id).difficulty==='Medium').length;
+  const hard = chs.filter(c=>getChapterData(c.id).difficulty==='Hard').length;
+  try{
+    if(charts.status) charts.status.destroy();
+    charts.status = new Chart(document.getElementById('statusChart'),{type:'doughnut',data:{labels:['Easy','Medium','Hard'],datasets:[{data:[easy,med,hard],backgroundColor:[cssVar('--teal'),cssVar('--amber'),cssVar('--red')],borderWidth:0}]},
+      options:{plugins:{legend:{position:'bottom',labels:{color:cssVar('--muted'),boxWidth:10,font:{size:11}}}}}});
+  }catch(e){ console.error('Status chart failed to render:', e); }
+}
+function rankRow(s,strong){
+  return `<div class="flex-between" style="padding:10px 0;border-bottom:1px solid var(--border);">
+    <div style="display:flex;align-items:center;gap:10px;"><span>${s.emoji}</span><span style="font-weight:600;font-size:13px;">${s.name}</span></div>
+    <span style="font-family:var(--font-mono);font-weight:700;color:${strong?'var(--teal)':'var(--red)'};">${subjectPct(s.id)}%</span>
+  </div>`;
+}
+
+/* ===================== SETTINGS ===================== */
+const ACCENTS = ['#F5A524','#2DD4BF','#F26D6D','#8B5CF6','#3B82F6'];
+function renderSettings(){
+  document.getElementById('pageRoot').innerHTML = `
+    <div class="page-head"><div><div class="page-title">Settings</div><div class="page-sub">Personalize your tracker.</div></div></div>
+    <div class="card" style="max-width:640px;">
+      <div class="settings-row">
+        <div><div class="settings-label">Dark Mode</div><div class="settings-desc">Toggle between light and dark theme.</div></div>
+        <div class="switch ${STATE.theme==='dark'?'on':''}" id="darkSwitch"></div>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Accent Color</div><div class="settings-desc">Used for progress, highlights and charts.</div></div>
+        <div style="display:flex;gap:8px;">${ACCENTS.map(c=>`<div class="color-dot ${STATE.accent===c?'sel':''}" style="background:${c}" data-accent="${c}"></div>`).join('')}</div>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Daily Study Goal (minutes)</div><div class="settings-desc">Used on your dashboard target card.</div></div>
+        <input type="number" style="width:90px;" value="${STATE.dailyGoalMin}" id="goalInput">
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Reset Progress</div><div class="settings-desc">Clears all chapter tracking. This cannot be undone.</div></div>
+        <button class="btn-outline" id="resetBtn" style="color:var(--red);border-color:var(--red-dim);">Reset All Data</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('darkSwitch').onclick=()=>{ STATE.theme = STATE.theme==='dark'?'light':'dark'; applyTheme(); queueSave(); renderSettings(); };
+  document.querySelectorAll('[data-accent]').forEach(el=>el.onclick=()=>{ STATE.accent=el.dataset.accent; applyAccent(); queueSave(); renderSettings(); });
+  document.getElementById('goalInput').onchange=(e)=>{ STATE.dailyGoalMin=Number(e.target.value)||0; queueSave(); };
+  document.getElementById('resetBtn').onclick=()=>{
+    if(confirm('This will erase all chapter progress permanently. Continue?')){
+      STATE.chapters={}; STATE.activity=[]; STATE.streakDates=[]; queueSave(); render();
+    }
+  };
+}
+function applyTheme(){ document.body.setAttribute('data-theme',STATE.theme); }
+function applyAccent(){ document.documentElement.style.setProperty('--amber', STATE.accent); }
+
+/* ===================== ROUTER ===================== */
+function destroyAllCharts(){
+  Object.keys(charts).forEach(k=>{
+    if(charts[k]){ try{ charts[k].destroy(); }catch(e){ console.warn('chart cleanup', k, e); } charts[k]=null; }
+  });
+}
+function render(){
+  destroyAllCharts();
+  renderNav();
+  if(VIEW.page==='dashboard') renderDashboard();
+  else if(VIEW.page==='subjects') renderSubjects();
+  else if(VIEW.page==='subject') renderSubject();
+  else if(VIEW.page==='calendar') renderCalendar();
+  else if(VIEW.page==='analytics') renderAnalytics();
+  else if(VIEW.page==='settings') renderSettings();
+}
+
+/* ===================== GLOBAL SEARCH ===================== */
+document.getElementById('globalSearch').addEventListener('input',(e)=>{
+  const q = e.target.value.toLowerCase();
+  if(!q) return;
+  for(const s of SUBJECTS){
+    if(s.name.toLowerCase().includes(q)){ VIEW={page:'subject',subjectId:s.id,paperId:null,search:'',filter:'all'}; render(); return; }
+    for(const p of s.papers){
+      const match = p.chapters.find(c=>c.name.toLowerCase().includes(q));
+      if(match){ VIEW={page:'subject',subjectId:s.id,paperId:p.id,search:q,filter:'all'}; render(); return; }
+    }
+  }
+});
+
+document.getElementById('themeBtn').onclick=()=>{ STATE.theme = STATE.theme==='dark'?'light':'dark'; applyTheme(); queueSave(); };
+document.getElementById('menuBtn').onclick=()=>document.getElementById('sidebar').classList.toggle('open');
+
+/* ===================== INIT ===================== */
+(async function init(){
+  loadState();
+  applyTheme(); applyAccent();
+  render();
+})();
+</script>
+</body>
+</html>
